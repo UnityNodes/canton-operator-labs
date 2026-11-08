@@ -1,0 +1,6 @@
+services:
+  splice:
+    environment:
+      - |
+        ADDITIONAL_CONFIG_APP_USER_PARTICIPANT_IDENTIFIER=
+          canton.validator-apps.app-user-validator_backend.canton-identifier-config.participant = "${APP_USER_PARTICIPANT_ID:-participant}"

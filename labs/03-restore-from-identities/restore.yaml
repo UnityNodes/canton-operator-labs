@@ -1,0 +1,20 @@
+services:
+  canton:
+    environment:
+      - |
+        ADDITIONAL_CONFIG_APP_USER_REPAIR=
+          canton.features.enable-repair-commands = yes
+  splice:
+    environment:
+      - |
+        ADDITIONAL_CONFIG_APP_USER_IDENTITIES_DUMP_IMPORT=
+          canton.validator-apps.app-user-validator_backend.participant-bootstrapping-dump {
+            type = file
+            file = /participant-bootstrapping-dump/identities.json
+            new-participant-identifier = "${APP_USER_PARTICIPANT_ID:?set APP_USER_PARTICIPANT_ID in node.env}"
+          }
+      - |
+        ADDITIONAL_CONFIG_APP_USER_MIGRATE_VALIDATOR_PARTY=
+          canton.validator-apps.app-user-validator_backend.migrate-validator-party.scan.admin-api.url = "http://localhost:5012"
+    volumes:
+      - ${APP_USER_IDENTITIES_DUMP:?set APP_USER_IDENTITIES_DUMP in node.env to the absolute path of the identities backup}:/participant-bootstrapping-dump/identities.json:ro

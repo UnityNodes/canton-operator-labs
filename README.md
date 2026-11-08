@@ -41,9 +41,10 @@ Everything runs on LocalNet, the Docker Compose network that ships with [Splice]
 | --- | --- |
 | [01 Upgrade and rollback](labs/01-upgrade-rollback) | [Validator backups](https://docs.canton.network/global-synchronizer/production-operations/validator-backups), [Upgrade to a new release](https://docs.canton.network/global-synchronizer/production-operations/upgrade-canton-nodes), [Disaster recovery](https://docs.canton.network/global-synchronizer/production-operations/validator-disaster-recovery), [Validator upgrades](https://docs.canton.network/global-synchronizer/production-operations/validator-upgrades) |
 | [02 Traffic exhausted](labs/02-traffic-exhausted) | [Synchronizer traffic](https://docs.canton.network/global-synchronizer/deployment/synchronizer-traffic), [Validator with Docker Compose](https://docs.canton.network/global-synchronizer/deployment/validator-docker-compose), [Transaction failures](https://docs.canton.network/global-synchronizer/troubleshooting-guide/transaction-failures) |
+| [03 Restore from identities](labs/03-restore-from-identities) | [Disaster recovery](https://docs.canton.network/global-synchronizer/production-operations/validator-disaster-recovery), [Validator backups](https://docs.canton.network/global-synchronizer/production-operations/validator-backups) |
 
 <p align="center">
-  <a href="https://github.com/UnityNodes/canton-operator-labs/issues/new?template=lab-request.yml"><img src="assets/next.svg" alt="Next labs are chosen by operators. On the list: onboarding secrets, JWT and Ledger API rights, and re-onboarding a node on a fresh host. Tell us which incident cost you the most time." width="100%"></a>
+  <a href="https://github.com/UnityNodes/canton-operator-labs/issues/new?template=lab-request.yml"><img src="assets/next.svg" alt="Next labs are chosen by operators. On the list: onboarding secrets, and JWT and Ledger API rights. Tell us which incident cost you the most time." width="100%"></a>
 </p>
 
 ## Quick start
@@ -112,13 +113,14 @@ A lab that changes node settings keeps them in `node.env`, the way a docker-comp
 | `LOCALNET_DIR_OVERRIDE`, `SPLICE_REPO` | | Use a LocalNet directory or a Splice repository of your own. The labs then run compose files from there with your Docker rights, so use only sources you trust |
 | `LAB01_FROM`, `LAB01_TO` | `0.8.4`, `0.9.2` | The versions lab 01 upgrades between |
 | `LAB02_VERSION` | `0.9.2` | The version lab 02 runs |
+| `LAB03_VERSION` | `0.9.2` | The version lab 03 runs |
 
 </details>
 
 <details>
 <summary><strong>How it works</strong></summary>
 
-`lib/localnet.sh` fetches `cluster/compose/localnet` from the Splice repository at the version a lab needs, and runs it with the release's own compose files, environment files and memory limits. The labs add only two optional override files in `lib/compose/`. Scripts talk to the nodes through `docker exec`, so they work whether or not ports are published.
+`lib/localnet.sh` fetches `cluster/compose/localnet` from the Splice repository at the version a lab needs, and runs it with the release's own compose files, environment files and memory limits. The labs add only the optional override files in `lib/compose/`, and a lab may add its own, such as `labs/03-restore-from-identities/node.yaml`. Scripts talk to the nodes through `docker exec`, so they work whether or not ports are published.
 
 LocalNet configuration is fetched from the Splice repository at a pinned commit for each tested version, and the labs refuse a tag that resolves to anything else. Every lab is tested end to end in CI on a stock GitHub runner: `setup`, `break`, a scripted fix, and `check`. The workflow also runs every Monday, so a Splice release that changes behaviour shows up as a red build.
 

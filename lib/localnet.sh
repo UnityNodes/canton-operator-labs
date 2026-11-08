@@ -36,6 +36,8 @@ localnet_compose() {
   local extra=(-f "$LABS_ROOT/lib/compose/no-public-ports.yaml")
   [ "${LABS_NO_HOST_PORTS:-0}" = "1" ] && extra+=(-f "$LABS_ROOT/lib/compose/no-host-ports.yaml")
   [ "${LABS_CPU_LIMITS:-1}" = "1" ] && extra+=(-f "$LABS_ROOT/lib/compose/cpu-limits.yaml")
+  local lab_compose; lab_compose="$(state_get lab-compose)"
+  [ -n "$lab_compose" ] && extra+=(-f "$lab_compose")
   local envs=(--env-file compose.env --env-file env/common.env)
   [ -f "$LABS_ROOT/node.env" ] && envs+=(--env-file "$LABS_ROOT/node.env")
   (cd "$dir" && IMAGE_TAG="$version" LOCALNET_DIR="$dir" docker compose -p "$LABS_PROJECT"     "${envs[@]}"     -f compose.yaml -f resource-constraints.yaml "${extra[@]}"     --profile sv --profile app-provider --profile app-user "$@") 2> >(grep -v 'level=warning' >&2)
