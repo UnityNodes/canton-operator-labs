@@ -37,7 +37,7 @@ work out what is wrong, and bring the node back to the old version with its data
 - The validator apps report the old version.
 - The participant's and the validator app's database schemas are the old
   version's schemas, read from Flyway's history table.
-- No schema errors in the participant log for three minutes.
+- No schema errors in the participant log in the last three minutes of its current run.
 - `app-user` holds at least the balance it had before the upgrade. The wallet
   collects validator rewards 25 to 30 minutes after LocalNet starts, so a higher
   balance is fine; a lower one means the restore lost data.
