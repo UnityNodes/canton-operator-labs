@@ -30,6 +30,15 @@ The docs restore a docker-compose validator with `start.sh`. LocalNet has no
 | `-i <node_identities_dump_file>` | `APP_USER_IDENTITIES_DUMP=<absolute path>` in `node.env`, and `-f labs/03-restore-from-identities/restore.yaml` on `./lab compose` |
 | `./start.sh ...` | `./lab compose up -d canton splice` |
 
+The restore start, which the steps and hint 3 come back to:
+
+```bash
+./lab compose -f labs/03-restore-from-identities/restore.yaml up -d canton splice
+```
+
+`./lab 03 setup` creates `node.env` with both names commented out; uncomment them
+and set the values.
+
 `restore.yaml` is the LocalNet copy of `compose-restore-from-id.yaml`, the file
 `start.sh` adds for `-i`. The sponsor SV, party hint and migration id that
 `start.sh` also takes are already set in LocalNet.
@@ -85,7 +94,7 @@ string.
 <details>
 <summary>3. The restore start</summary>
 
-Put both settings in `node.env`, then:
+Set both settings in `node.env` (the table above), then:
 
 ```bash
 ./lab compose -f labs/03-restore-from-identities/restore.yaml up -d canton splice
@@ -106,8 +115,8 @@ user.
 
 The docs say to keep passing `-P` on every later start, and the restore turns
 on the participant's repair service, which has to be off in normal running.
-Start again without `restore.yaml`, keeping `APP_USER_PARTICIPANT_ID` in
-`node.env`:
+`restore.yaml` is what turns repair commands on, so leave it out of every later
+start. Keep `APP_USER_PARTICIPANT_ID` in `node.env`:
 
 ```bash
 ./lab compose up -d --force-recreate canton splice
