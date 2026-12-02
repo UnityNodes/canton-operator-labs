@@ -8,6 +8,7 @@ body:
       options:
         - 01 Upgrade and rollback
         - 02 Traffic exhausted
+        - 03 Restore from identities
         - Not a specific lab
     validations:
       required: true
