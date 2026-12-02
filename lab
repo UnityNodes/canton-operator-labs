@@ -39,7 +39,18 @@ case "${1:-help}" in
   compose)
     need docker git
     v="$(state_get localnet-version)"; [ -n "$v" ] || die "no LocalNet is recorded; run a lab's setup first"
-    shift; localnet_compose "$v" "$@" ;;
+    shift
+    args=(); prev=""; files=1
+    for a in "$@"; do
+      if [ "$files" = 1 ]; then
+        case "$prev" in
+          -f|--file) [ "${a#/}" = "$a" ] && a="$PWD/$a" ;;
+          *) case "$a" in -f|--file) ;; *) files=0 ;; esac ;;
+        esac
+      fi
+      args+=("$a"); prev="$a"
+    done
+    localnet_compose "$v" "${args[@]}" ;;
   down)
     need docker git
     localnet_down "${2:-}" -v
