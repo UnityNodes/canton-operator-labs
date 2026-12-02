@@ -42,6 +42,13 @@ state_set lab03-participant "$participant"
 state_set lab03-party "$party"
 state_set lab03-balance "$balance"
 
+cat >"$LABS_ROOT/node.env" <<ENV
+# Settings for the restore in lab 03: KEY=value, no quotes.
+# Uncomment both. The dump path must be absolute.
+# APP_USER_PARTICIPANT_ID=participant-dr-1
+# APP_USER_IDENTITIES_DUMP=$dump
+ENV
+
 cat <<MSG
 
 LocalNet runs Splice $VERSION. app-user's validator holds $balance CC.
@@ -50,8 +57,8 @@ LocalNet runs Splice $VERSION. app-user's validator holds $balance CC.
   party        $party
 
 Its identities backup is in $dump, the way an operator keeps
-one outside the host after onboarding. Settings go in $LABS_ROOT/node.env,
-the way a docker-compose validator keeps them in .env.
+one outside the host after onboarding. Settings go in $LABS_ROOT/node.env (created now, with the two names
+commented out), the way a docker-compose validator keeps them in .env.
 
 Next, the host is lost together with its Postgres. Run: ./lab 03 break
 MSG
