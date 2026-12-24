@@ -51,7 +51,13 @@ localnet_compose() {
 standalone_compose() {
   local version="$1" dir="$2" file files=() envs=(--env-file "$2/compose.env" --env-file "$2/env/common.env"); shift 2
   while IFS= read -r file; do files+=(-f "$file"); done <<< "$1"; shift
-  [ -f "$LABS_ROOT/node.env" ] && envs+=(--env-file "$LABS_ROOT/node.env")
+  if [ -f "$LABS_ROOT/node.env" ]; then
+    envs+=(--env-file "$LABS_ROOT/node.env")
+    file="$(sed -n 's/^APP_USER_SPLICE_VERSION=//p' "$LABS_ROOT/node.env" | tail -1)"
+    [ -d "$LABS_STATE/node-conf/$file" ] || die "this lab has no configuration for Splice '$file'; use one of: $(ls "$LABS_STATE/node-conf" | tr '\n' ' ')"
+  else
+    die "node.env is missing; run ./lab 04 setup again"
+  fi
   IMAGE_TAG="$version" NETWORK_VERSION="$(state_get lab04-network-version)" LOCALNET_DIR="$dir" LABS_STATE="$LABS_STATE" LABS_CACHE="$LABS_CACHE" docker compose -p "$LABS_PROJECT" \
     "${envs[@]}" "${files[@]}" "$@" 2> >(grep -v 'level=warning' >&2)
 }
