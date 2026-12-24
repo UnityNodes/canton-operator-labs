@@ -13,7 +13,7 @@ pinned_commit() {
 
 localnet_dir() {
   local version="$1" src want got
-  valid_version "$version" || die "'$version' is not a Splice version like 0.9.2"
+  valid_version "$version" || die "'$version' is not a Splice version like 0.10.6"
   if [ -n "${LOCALNET_DIR_OVERRIDE:-}" ]; then printf '%s' "$LOCALNET_DIR_OVERRIDE"; return; fi
   src="$LABS_CACHE/splice-$version"
   want="$(pinned_commit "$version")"
@@ -36,6 +36,8 @@ localnet_dir() {
 localnet_compose() {
   local version="$1"; shift
   local dir; dir="$(localnet_dir "$version")"
+  local standalone; standalone="$(state_get standalone-compose)"
+  if [ -n "$standalone" ]; then standalone_compose "$version" "$dir" "$standalone" "$@"; return; fi
   local extra=(-f "$LABS_ROOT/lib/compose/no-public-ports.yaml")
   [ "${LABS_NO_HOST_PORTS:-0}" = "1" ] && extra+=(-f "$LABS_ROOT/lib/compose/no-host-ports.yaml")
   [ "${LABS_CPU_LIMITS:-1}" = "1" ] && extra+=(-f "$LABS_ROOT/lib/compose/cpu-limits.yaml")
@@ -43,7 +45,15 @@ localnet_compose() {
   [ -n "$lab_compose" ] && extra+=(-f "$lab_compose")
   local envs=(--env-file compose.env --env-file env/common.env)
   [ -f "$LABS_ROOT/node.env" ] && envs+=(--env-file "$LABS_ROOT/node.env")
-  (cd "$dir" && IMAGE_TAG="$version" LOCALNET_DIR="$dir" docker compose -p "$LABS_PROJECT"     "${envs[@]}"     -f compose.yaml -f resource-constraints.yaml "${extra[@]}"     --profile sv --profile app-provider --profile app-user "$@") 2> >(grep -v 'level=warning' >&2)
+  (cd "$dir" && IMAGE_TAG="$version" LOCALNET_DIR="$dir" LABS_STATE="$LABS_STATE" docker compose -p "$LABS_PROJECT"     "${envs[@]}"     -f compose.yaml -f resource-constraints.yaml "${extra[@]}"     --profile sv --profile app-provider --profile app-user "$@") 2> >(grep -v 'level=warning' >&2)
+}
+
+standalone_compose() {
+  local version="$1" dir="$2" file files=() envs=(--env-file "$2/compose.env" --env-file "$2/env/common.env"); shift 2
+  while IFS= read -r file; do files+=(-f "$file"); done <<< "$1"; shift
+  [ -f "$LABS_ROOT/node.env" ] && envs+=(--env-file "$LABS_ROOT/node.env")
+  IMAGE_TAG="$version" NETWORK_VERSION="$(state_get lab04-network-version)" LOCALNET_DIR="$dir" LABS_STATE="$LABS_STATE" LABS_CACHE="$LABS_CACHE" docker compose -p "$LABS_PROJECT" \
+    "${envs[@]}" "${files[@]}" "$@" 2> >(grep -v 'level=warning' >&2)
 }
 
 localnet_up() {

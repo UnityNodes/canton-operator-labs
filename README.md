@@ -33,8 +33,8 @@ Everything runs on LocalNet, the Docker Compose network that ships with [Splice]
 ## The labs
 
 <p align="center">
-  <a href="labs/01-upgrade-rollback"><img src="assets/lab-01.svg" alt="Lab 01, upgrade and rollback. An upgrade has migrated the databases and has to be backed out. The obvious rollback reports healthy and is still broken. 30 to 45 minutes, 4 docs pages, Splice 0.8.4 to 0.9.2." width="48%"></a>
-  <a href="labs/02-traffic-exhausted"><img src="assets/lab-02.svg" alt="Lab 02, traffic exhausted. A maintenance change switches off traffic top-up. The app gets busy and the node stops accepting transactions without saying why. About 20 minutes, 3 docs pages, Splice 0.9.2." width="48%"></a>
+  <a href="labs/01-upgrade-rollback"><img src="assets/lab-01.svg" alt="Lab 01, upgrade and rollback. An upgrade has migrated the databases and has to be backed out. The obvious rollback reports healthy and is still broken. 30 to 45 minutes, 4 docs pages, Splice 0.10.6 to 0.11.0." width="48%"></a>
+  <a href="labs/02-traffic-exhausted"><img src="assets/lab-02.svg" alt="Lab 02, traffic exhausted. A maintenance change switches off traffic top-up. The app gets busy and the node stops accepting transactions without saying why. About 20 minutes, 3 docs pages, Splice 0.10.6." width="48%"></a>
 </p>
 
 | Lab | Docs you work from |
@@ -42,6 +42,7 @@ Everything runs on LocalNet, the Docker Compose network that ships with [Splice]
 | [01 Upgrade and rollback](labs/01-upgrade-rollback) | [Validator backups](https://docs.canton.network/global-synchronizer/production-operations/validator-backups), [Upgrade to a new release](https://docs.canton.network/global-synchronizer/production-operations/upgrade-canton-nodes), [Disaster recovery](https://docs.canton.network/global-synchronizer/production-operations/validator-disaster-recovery), [Validator upgrades](https://docs.canton.network/global-synchronizer/production-operations/validator-upgrades) |
 | [02 Traffic exhausted](labs/02-traffic-exhausted) | [Synchronizer traffic](https://docs.canton.network/global-synchronizer/deployment/synchronizer-traffic), [Validator with Docker Compose](https://docs.canton.network/global-synchronizer/deployment/validator-docker-compose), [Transaction failures](https://docs.canton.network/global-synchronizer/troubleshooting-guide/transaction-failures) |
 | [03 Restore from identities](labs/03-restore-from-identities) | [Disaster recovery](https://docs.canton.network/global-synchronizer/production-operations/validator-disaster-recovery), [Validator backups](https://docs.canton.network/global-synchronizer/production-operations/validator-backups) |
+| [04 Missed network upgrade](labs/04-missed-network-upgrade) | [Logical synchronizer upgrades](https://docs.canton.network/global-synchronizer/production-operations/logical-synchronizer-upgrade), [Validator upgrades](https://docs.canton.network/global-synchronizer/production-operations/validator-upgrades), [Disaster recovery](https://docs.canton.network/global-synchronizer/production-operations/validator-disaster-recovery) |
 
 <p align="center">
   <a href="https://github.com/UnityNodes/canton-operator-labs/issues/new?template=lab-request.yml"><img src="assets/next.svg" alt="Next labs are chosen by operators. On the list: onboarding secrets, and JWT and Ledger API rights. Tell us which incident cost you the most time." width="100%"></a>
@@ -64,7 +65,7 @@ Each lab's README tells the story, links the docs pages, and has hints you can o
 
 **You need**
 
-- Docker with Compose 2.24 or newer, 16 GB of memory for Docker (12 GB is the minimum), about 12 GB of disk
+- Docker with Compose 2.24 or newer, 16 GB of memory for Docker (12 GB is the minimum, 14 GB for lab 04), about 12 GB of disk
 - bash, git, openssl, awk, sed
 - Linux or macOS. Windows works through WSL 2.
 
@@ -81,7 +82,7 @@ LocalNet's database and node ports are not published on your network. Only the b
 `check` prints one line per condition. When everything passes it ends with a single result line you can paste anywhere to show you did the lab:
 
 ```text
-lab=02-traffic-exhausted result=pass version=0.9.2 purchased=<number> at=<UTC time>
+lab=02-traffic-exhausted result=pass version=0.10.6 purchased=<number> at=<UTC time>
 ```
 
 <p>
@@ -111,16 +112,16 @@ A lab that changes node settings keeps them in `node.env`, the way a docker-comp
 | `LABS_SKIP_PREFLIGHT` | `0` | `1` skips the checks of Docker, memory and container names that run before `setup` |
 | `LABS_ALLOW_REMOTE_DOCKER` | `0` | `1` allows a remote Docker daemon. The labs then delete volumes there |
 | `LOCALNET_DIR_OVERRIDE`, `SPLICE_REPO` | | Use a LocalNet directory or a Splice repository of your own. The labs then run compose files from there with your Docker rights, so use only sources you trust |
-| `LAB01_FROM`, `LAB01_TO` | `0.8.4`, `0.9.2` | The versions lab 01 upgrades between |
-| `LAB02_VERSION` | `0.9.2` | The version lab 02 runs |
-| `LAB03_VERSION` | `0.9.2` | The version lab 03 runs |
+| `LAB01_FROM`, `LAB01_TO` | `0.10.6`, `0.11.0` | The versions lab 01 upgrades between |
+| `LAB02_VERSION` | `0.10.6` | The version lab 02 runs |
+| `LAB03_VERSION` | `0.10.6` | The version lab 03 runs |
 
 </details>
 
 <details>
 <summary><strong>How it works</strong></summary>
 
-`lib/localnet.sh` fetches `cluster/compose/localnet` from the Splice repository at the version a lab needs, and runs it with the release's own compose files, environment files and memory limits. The labs add only the optional override files in `lib/compose/`, and a lab may add its own, such as `labs/03-restore-from-identities/node.yaml`. Scripts talk to the nodes through `docker exec`, so they work whether or not ports are published.
+`lib/localnet.sh` fetches `cluster/compose/localnet` from the Splice repository at the version a lab needs, and runs it with the release's own compose files, environment files and memory limits. The labs add only the optional override files in `lib/compose/`, and a lab may add its own, such as `labs/03-restore-from-identities/node.yaml`. Lab 04 runs your validator in containers of its own next to the network, from `labs/04-missed-network-upgrade/compose.yaml`. Scripts talk to the nodes through `docker exec`, so they work whether or not ports are published.
 
 LocalNet configuration is fetched from the Splice repository at a pinned commit for each tested version, and the labs refuse a tag that resolves to anything else. Every lab is tested end to end in CI on a stock GitHub runner: `setup`, `break`, a scripted fix, and `check`. The workflow also runs every Monday, so a Splice release that changes behaviour shows up as a red build.
 

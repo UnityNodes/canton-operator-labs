@@ -1,0 +1,61 @@
+services:
+  canton:
+    environment:
+      ADDITIONAL_CONFIG_LAB_KEY_DOWNLOAD: "canton.parameters.enable-key-download = yes"
+      ADDITIONAL_CONFIG_LAB_SEQUENCER: |
+        canton.sequencers.sequencer-successor {
+          init { generate-topology-transactions-and-keys = false, identity.type = manual }
+          storage {
+            type = postgres
+            config {
+              dataSourceClass = "org.postgresql.ds.PGSimpleDataSource"
+              properties { serverName = postgres, portNumber = 5432, databaseName = "sequencer-successor", currentSchema = sequencer, user = cnadmin, password = supersafe, tcpKeepAlive = true }
+            }
+            parameters { max-connections = 32, migrate-and-start = true }
+          }
+          public-api { address = "0.0.0.0", port = 5108 }
+          admin-api { address = "0.0.0.0", port = 5109 }
+          monitoring.grpc-health-server { address = "0.0.0.0", port = 5162 }
+          sequencer {
+            type = reference
+            config.storage {
+              type = postgres
+              config {
+                dataSourceClass = "org.postgresql.ds.PGSimpleDataSource"
+                properties { serverName = postgres, portNumber = 5432, databaseName = "sequencer-successor", currentSchema = sequencer_driver, user = cnadmin, password = supersafe, tcpKeepAlive = true }
+              }
+              parameters { max-connections = 32, migrate-and-start = true }
+            }
+          }
+        }
+      ADDITIONAL_CONFIG_LAB_MEDIATOR: |
+        canton.mediators.mediator-successor {
+          init { generate-topology-transactions-and-keys = false, identity.type = manual }
+          storage {
+            type = postgres
+            config {
+              dataSourceClass = "org.postgresql.ds.PGSimpleDataSource"
+              properties { serverName = postgres, portNumber = 5432, databaseName = "mediator-successor", currentSchema = mediator, user = cnadmin, password = supersafe, tcpKeepAlive = true }
+            }
+            parameters { max-connections = 32, migrate-and-start = true }
+          }
+          admin-api { address = "0.0.0.0", port = 5107 }
+          monitoring.grpc-health-server { address = "0.0.0.0", port = 5161 }
+        }
+  splice:
+    environment:
+      ADDITIONAL_CONFIG_LAB_SV_SUCCESSOR: |
+        canton.sv-apps.sv.domain-migration-dump-path = "/tmp/domain_migration_dump.json"
+        canton.sv-apps.sv.local-synchronizer-nodes.successor {
+          sequencer {
+            admin-api { address = canton, port = 5109 }
+            internal-api { address = canton, port = 5108 }
+            external-public-api-url = "http://canton:5108"
+          }
+          mediator.admin-api { address = canton, port = 5107 }
+        }
+      ADDITIONAL_CONFIG_LAB_SCAN_SUCCESSOR: |
+        canton.scan-apps.scan-app.synchronizer-nodes.successor {
+          sequencer { address = canton, port = 5109 }
+          mediator { address = canton, port = 5107 }
+        }

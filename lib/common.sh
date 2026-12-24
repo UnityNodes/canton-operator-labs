@@ -6,7 +6,7 @@ LABS_STATE="$LABS_ROOT/.state"
 LABS_CACHE="$LABS_ROOT/.localnet"
 LABS_PROJECT="canton-labs"
 SPLICE_REPO="${SPLICE_REPO:-https://github.com/canton-network/splice.git}"
-LOCALNET_CONTAINERS="canton splice postgres nginx swagger-ui"
+LOCALNET_CONTAINERS="canton splice postgres nginx swagger-ui canton-user splice-user"
 
 say()  { printf '\033[1m==>\033[0m %s\n' "$*" >&2; }
 ok()   { printf '  \033[32mPASS\033[0m %s\n' "$*"; }

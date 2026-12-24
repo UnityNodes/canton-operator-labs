@@ -9,7 +9,7 @@ accepting transactions. The error your users see does not say "traffic".
 You find the cause, get the node working, and make sure it does not happen again.
 
 **Time:** about 20 minutes, plus the first image pull.
-**Version:** Splice 0.9.2 by default (`LAB02_VERSION`). The docs examples may show a newer image tag. Do not copy it into this lab.
+**Version:** Splice 0.10.6 by default (`LAB02_VERSION`). The docs examples may show a newer image tag. Do not copy it into this lab.
 
 ## The docs you work from
 
