@@ -9,7 +9,11 @@ In this lab you take the backups an upgrade needs, live through that rollback,
 work out what is wrong, and bring the node back to the old version with its data.
 
 **Time:** 30 to 45 minutes, most of it waiting for nodes to start, plus the first image pull.
-**Versions:** Splice 0.8.4 to 0.9.2 by default (`LAB01_FROM`, `LAB01_TO`).
+**Versions:** Splice 0.10.6 to 0.11.0 by default (`LAB01_FROM`, `LAB01_TO`).
+
+Canton in Splice 0.11 no longer starts the `reference` sequencer that LocalNet
+0.10 uses, so `setup` starts 0.10.6 with the BFT sequencer. This matters only for
+LocalNet, where you also run the synchronizer. A validator has no sequencer.
 
 ## The docs you work from
 
@@ -37,7 +41,7 @@ work out what is wrong, and bring the node back to the old version with its data
 - The validator apps report the old version.
 - The participant's and the validator app's database schemas are the old
   version's schemas, read from Flyway's history table.
-- No schema errors in the participant log in the last three minutes of its current run.
+- No schema errors in the `canton` and `splice` logs in the last three minutes of their current run.
 - `app-user` holds at least the balance it had before the upgrade. The wallet
   collects validator rewards 25 to 30 minutes after LocalNet starts, so a higher
   balance is fine; a lower one means the restore lost data.
@@ -51,17 +55,22 @@ Open one at a time.
 <details>
 <summary>1. Where to look</summary>
 
-`./lab status` shows the containers. Compare `docker inspect splice` with
-`docker inspect canton`: one of them keeps restarting. Then read
-`docker logs canton` for errors, not only the health status.
+`./lab status` shows the containers. `canton` is healthy. `splice` stays at
+`health: starting` and never gets further, although the validator, Scan and the
+SV app each answer on `readyz`. Read `docker logs splice` for errors, not only
+the health status:
+
+```bash
+docker logs splice 2>&1 | grep -oE 'ERROR: (column|relation).{0,80}' | sort | uniq -c
+```
 </details>
 
 <details>
 <summary>2. What the error means</summary>
 
 The new release ran its database migrations when it started. The old binary
-does not refuse a schema that is newer than it knows; it starts, and then its
-queries fail against tables that no longer look the way it expects. The upgrade
+does not refuse a schema that is newer than it knows; it starts with a warning,
+and then its queries fail against tables that no longer look the way it expects. The upgrade
 page says it directly: once a migration has started it cannot be rolled back,
 you restore the old version from backups.
 </details>

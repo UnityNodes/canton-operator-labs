@@ -3,9 +3,9 @@
 . "$LABS_ROOT/lib/localnet.sh"
 . "$LABS_ROOT/lib/localnet-api.sh"
 
-FROM="${LAB01_FROM:-0.8.4}"
-TO="${LAB01_TO:-0.9.2}"
-valid_version "$FROM" && valid_version "$TO" || die "LAB01_FROM and LAB01_TO must be Splice versions like 0.9.2"
+FROM="${LAB01_FROM:-0.10.6}"
+TO="${LAB01_TO:-0.11.0}"
+valid_version "$FROM" && valid_version "$TO" || die "LAB01_FROM and LAB01_TO must be Splice versions like 0.10.6"
 
 reset_previous_localnet "$FROM"
 rm -rf "$LABS_STATE" "$LABS_ROOT/node.env"
@@ -16,6 +16,18 @@ if [ -n "$(ls -A "$LABS_ROOT/backups" 2>/dev/null)" ]; then
   mv "$LABS_ROOT/backups" "$aside"
   mkdir -p "$LABS_ROOT/backups"
   say "moved the backups of an earlier run to $aside, so they are not mistaken for this run's"
+fi
+
+if ! version_at_least "$FROM" 0.11.0 && version_at_least "$TO" 0.11.0; then
+  say "using the BFT sequencer on $FROM, the only one $TO still starts with"
+  conf="$(localnet_dir "$TO")/conf/canton"
+  mkdir -p "$LABS_STATE/bft-conf"
+  cp -r "$conf/sv" "$conf/app-provider" "$LABS_STATE/bft-conf/"
+  for node in sv app-provider; do
+    sed '/init\.identity\.identifier\.name/d' "$conf/$node/app.conf" > "$LABS_STATE/bft-conf/$node/app.conf"
+  done
+  state_set lab01-from-compose "$LAB_DIR/bft-sequencer.yaml"
+  state_set lab-compose "$LAB_DIR/bft-sequencer.yaml"
 fi
 
 localnet_up "$FROM"

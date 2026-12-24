@@ -27,9 +27,11 @@ want_v="$(state_get lab01-validator-rank)"; got_v="$(pg validator-app-user 'SELE
 [ "$got_p" = "$want_p" ] && pass "participant schema is the $FROM schema (migration $got_p)" || fail "participant schema is at migration ${got_p:-?}, $FROM expects $want_p"
 [ "$got_v" = "$want_v" ] && pass "validator app schema is the $FROM schema (migration $got_v)" || fail "validator app schema is at migration ${got_v:-?}, $FROM expects $want_v"
 
-started="$(docker inspect canton --format '{{.State.StartedAt}}' 2>/dev/null || true)"
-errors="$(docker logs -t canton --since 3m 2>&1 | awk -v s="${started:0:19}" 'substr($1, 1, 19) >= s && /does not exist/ { n++ } END { print n + 0 }' || true)"
-[ "$errors" = "0" ] && pass "no schema errors in the participant log in the last 3 minutes of its current run" || fail "$errors schema error(s) in the participant log in the last 3 minutes of its current run"
+for c in canton splice; do
+  started="$(docker inspect "$c" --format '{{.State.StartedAt}}' 2>/dev/null || true)"
+  errors="$(docker logs -t "$c" --since 3m 2>&1 | awk -v s="${started:0:19}" 'substr($1, 1, 19) >= s && /ERROR: (column|relation) .* does not exist/ { n++ } END { print n + 0 }' || true)"
+  [ "$errors" = "0" ] && pass "no schema errors in the $c log in the last 3 minutes of its current run" || fail "$errors schema error(s) in the $c log in the last 3 minutes of its current run"
+done
 
 want_b="$(state_get lab01-balance)"; got_b="$(wallet_balance app-user 2>/dev/null || true)"
 if balance_kept "$got_b" "$want_b"; then

@@ -15,11 +15,13 @@ fi
 
 say "upgrading to $TO: the $TO bundle's compose files and IMAGE_TAG, databases kept"
 localnet_compose "$FROM" down >/dev/null
+state_set lab-compose ""
 localnet_up "$TO"
 say "upgrade done: the validator apps report $(running_version)"
 
 say "the incident: $TO has to be backed out, and someone sets the version back to $FROM"
 localnet_compose "$TO" down >/dev/null
+state_set lab-compose "$(state_get lab01-from-compose)"
 localnet_start "$FROM"
 state_set localnet-version "$FROM"
 state_set lab01-broken 1
