@@ -5,6 +5,9 @@ pinned_commit() {
     0.8.4) printf '%s' fa6b029f2563423f3f612302cfdc84986366479d ;;
     0.9.2) printf '%s' 60882e4de07a1f146a7d615e44c52a17fe40419f ;;
     0.9.3) printf '%s' de3724016885ba7c88cb8bf8b94c47682386b5f5 ;;
+    0.9.4) printf '%s' 190d95a4703f8b4e6f115df29d24bf27fbfdf65c ;;
+    0.10.6) printf '%s' ee9fc67451d55fef0eb2672d2b95ae1e0cd9f001 ;;
+    0.11.0) printf '%s' c73201833f52b48d72a4e5daa8250818755f6dea ;;
   esac
 }
 
@@ -140,11 +143,7 @@ running_version() {
 pg() { docker exec postgres psql -U cnadmin -d "$1" -Atc "$2"; }
 
 participant_id() {
-  local token
-  token=$(localnet_token ledger-api-user "$(node_audience "$1")")
-  docker exec splice wget -q -O - --header "Authorization: Bearer $token" \
-    "http://localhost:$(node_port "$1")903/api/validator/v0/admin/participant/identities" \
-    | sed -n 's/^{"id":"\([^"]*\)".*/\1/p'
+  pg "participant-$1" "SELECT 'PAR::' || identifier || '::' || namespace FROM participant.common_node_id"
 }
 
 synchronizer_id() {

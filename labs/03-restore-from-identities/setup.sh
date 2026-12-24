@@ -3,15 +3,15 @@
 . "$LABS_ROOT/lib/localnet.sh"
 . "$LABS_ROOT/lib/localnet-api.sh"
 
-VERSION="${LAB03_VERSION:-0.9.2}"
-valid_version "$VERSION" || die "LAB03_VERSION must be a Splice version like 0.9.2"
-version_at_least "$VERSION" 0.10.0 && die "lab 03 runs on Splice 0.9.x: from 0.10.0 the identities backup needs key download switched on first, which this lab does not set up yet"
+VERSION="${LAB03_VERSION:-0.10.6}"
+valid_version "$VERSION" || die "LAB03_VERSION must be a Splice version like 0.10.6"
+version_at_least "$VERSION" 0.10.0 || die "lab 03 needs Splice 0.10.0 or newer"
 
 reset_previous_localnet "$VERSION"
 rm -rf "$LABS_STATE" "$LABS_ROOT/node.env"
 state_set lab-compose "$LAB_DIR/node.yaml"
 
-localnet_up "$VERSION"
+LAB03_KEY_DOWNLOAD=yes localnet_up "$VERSION"
 say "giving app-user Canton Coin"
 balance=0
 for _ in $(seq 1 36); do
