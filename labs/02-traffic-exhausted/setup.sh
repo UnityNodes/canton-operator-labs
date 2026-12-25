@@ -3,8 +3,8 @@
 . "$LABS_ROOT/lib/localnet.sh"
 . "$LABS_ROOT/lib/localnet-api.sh"
 
-VERSION="${LAB02_VERSION:-0.9.2}"
-valid_version "$VERSION" || die "LAB02_VERSION must be a Splice version like 0.9.2"
+VERSION="${LAB02_VERSION:-0.10.6}"
+valid_version "$VERSION" || die "LAB02_VERSION must be a Splice version like 0.10.6"
 
 reset_previous_localnet "$VERSION"
 rm -rf "$LABS_STATE"

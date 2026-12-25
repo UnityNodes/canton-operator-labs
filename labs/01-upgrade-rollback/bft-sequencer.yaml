@@ -1,0 +1,5 @@
+services:
+  canton:
+    volumes:
+      - ${LABS_STATE}/bft-conf/sv:/app/sv/on
+      - ${LABS_STATE}/bft-conf/app-provider:/app/app-provider/on

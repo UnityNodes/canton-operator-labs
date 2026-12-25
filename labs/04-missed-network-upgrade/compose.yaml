@@ -1,0 +1,136 @@
+x-heap: &heap
+  _JAVA_OPTIONS: "-XX:-UseCompressedOops -Xms512m -Xmx2560m -XX:-UseBASE64Intrinsics"
+x-small-heap: &small-heap
+  _JAVA_OPTIONS: "-XX:-UseCompressedOops -Xms256m -Xmx1536m -XX:-UseBASE64Intrinsics"
+x-network-only: &network-only
+  SV_PROFILE: "on"
+  APP_USER_PROFILE: "off"
+  APP_PROVIDER_PROFILE: "off"
+x-operator-only: &operator-only
+  SV_PROFILE: "off"
+  APP_USER_PROFILE: "on"
+  APP_PROVIDER_PROFILE: "off"
+
+volumes:
+  postgres:
+
+services:
+  postgres:
+    image: "postgres:${POSTGRES_VERSION}"
+    container_name: postgres
+    user: postgres
+    entrypoint: /postgres-entrypoint.sh
+    command: [postgres, -c, max_connections=1000]
+    env_file:
+      - ${LOCALNET_DIR}/env/common.env
+      - ${LOCALNET_DIR}/env/postgres.env
+    environment:
+      CREATE_DATABASE_13: sequencer-successor
+      CREATE_DATABASE_14: mediator-successor
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ${LOCALNET_DIR}/docker/postgres/postgres-entrypoint.sh:/postgres-entrypoint.sh
+    healthcheck:
+      test: "pg_isready -h 127.0.0.1 -p 5432 -U cnadmin -d postgres"
+      interval: 10s
+      retries: 10
+      start_period: 60s
+    mem_limit: 2g
+    cpus: "0.5"
+
+  canton:
+    image: "${IMAGE_REPO}canton:${NETWORK_VERSION}"
+    container_name: canton
+    env_file:
+      - ${LOCALNET_DIR}/env/common.env
+      - ${LOCALNET_DIR}/env/sv-auth-on.env
+    environment:
+      <<: [*heap, *network-only]
+    volumes:
+      - ${LOCALNET_DIR}/docker/canton/health-check.sh:/app/health-check.sh
+      - ${LABS_CACHE}/splice-${NETWORK_VERSION}/cluster/compose/localnet/conf/canton/app.conf:/app/app.conf
+      - ${LABS_CACHE}/splice-${NETWORK_VERSION}/cluster/compose/localnet/conf/canton/sv:/app/sv/on
+    healthcheck: &canton-health
+      test: [CMD, bash, /app/health-check.sh]
+      interval: 20s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+    mem_limit: 4g
+    cpus: "1.5"
+
+  splice:
+    image: "${IMAGE_REPO}splice-app:${NETWORK_VERSION}"
+    container_name: splice
+    env_file:
+      - ${LOCALNET_DIR}/env/common.env
+      - ${LOCALNET_DIR}/env/splice.env
+      - ${LOCALNET_DIR}/env/sv-auth-on.env
+    environment:
+      <<: [*heap, *network-only]
+      ADDITIONAL_CONFIG_LAB_SCAN_URL: 'canton.sv-apps.sv.scan.public-url = "http://splice:5012"'
+    volumes:
+      - ${LOCALNET_DIR}/docker/splice/health-check.sh:/app/health-check.sh
+      - ${LABS_CACHE}/splice-${NETWORK_VERSION}/cluster/compose/localnet/conf/splice/app.conf:/app/app.conf
+      - ${LABS_CACHE}/splice-${NETWORK_VERSION}/cluster/compose/localnet/conf/splice/sv:/app/sv/on
+    healthcheck: &splice-health
+      test: [CMD, bash, /app/health-check.sh]
+      interval: 20s
+      timeout: 40s
+      retries: 1000
+      start_period: 30s
+    depends_on:
+      canton:
+        condition: service_healthy
+    restart: always
+    mem_limit: 3g
+    cpus: "1.5"
+
+  canton-user:
+    image: "${IMAGE_REPO}canton:${APP_USER_SPLICE_VERSION}"
+    container_name: canton-user
+    env_file:
+      - ${LOCALNET_DIR}/env/common.env
+      - ${LOCALNET_DIR}/env/app-user-auth-on.env
+    environment:
+      <<: [*small-heap, *operator-only]
+    volumes:
+      - ${LOCALNET_DIR}/docker/canton/health-check.sh:/app/health-check.sh
+      - ${LABS_STATE}/node-conf/${APP_USER_SPLICE_VERSION}/canton/app.conf:/app/app.conf
+      - ${LABS_STATE}/node-conf/${APP_USER_SPLICE_VERSION}/canton/app-user:/app/app-user/on
+    healthcheck: *canton-health
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+    mem_limit: 2560m
+    cpus: "1.0"
+
+  splice-user:
+    image: "${IMAGE_REPO}splice-app:${APP_USER_SPLICE_VERSION}"
+    container_name: splice-user
+    env_file:
+      - ${LOCALNET_DIR}/env/common.env
+      - ${LOCALNET_DIR}/env/splice.env
+      - ${LOCALNET_DIR}/env/app-user-auth-on.env
+    environment:
+      <<: [*small-heap, *operator-only]
+      SPLICE_APP_VALIDATOR_SV_SPONSOR_ADDRESS: "http://splice:5014"
+      SPLICE_APP_VALIDATOR_SCAN_ADDRESS: "http://splice:5012"
+    volumes:
+      - ${LOCALNET_DIR}/docker/splice/health-check.sh:/app/health-check.sh
+      - ${LABS_STATE}/node-conf/${APP_USER_SPLICE_VERSION}/splice/app.conf:/app/app.conf
+      - ${LABS_STATE}/node-conf/${APP_USER_SPLICE_VERSION}/splice/app-user:/app/app-user/on
+    healthcheck: *splice-health
+    depends_on:
+      canton-user:
+        condition: service_healthy
+      splice:
+        condition: service_healthy
+    restart: always
+    mem_limit: 2g
+    cpus: "1.0"

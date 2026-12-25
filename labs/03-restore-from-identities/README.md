@@ -10,9 +10,12 @@ You run this procedure once, under pressure, after the host is already gone.
 This lab lets you do it once before that day.
 
 **Time:** about 30 minutes, plus the first image pull.
-**Version:** Splice 0.9.2 by default (`LAB03_VERSION`). From Splice 0.10.0 the
-identities endpoint needs key download switched on first, so the lab refuses
-0.10 and later for now.
+**Version:** Splice 0.10.6 by default (`LAB03_VERSION`), 0.10.0 or newer.
+
+From Splice 0.10.0 a participant refuses to hand out its private keys, so the
+identities backup fails until key download is switched on. `setup` switches it
+on for its own start only. Every later start runs with it off, which is what the
+backup page recommends.
 
 ## The docs you work from
 

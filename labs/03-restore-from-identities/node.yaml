@@ -1,4 +1,9 @@
 services:
+  canton:
+    environment:
+      - |
+        ADDITIONAL_CONFIG_KEY_DOWNLOAD=
+          canton.parameters.enable-key-download = ${LAB03_KEY_DOWNLOAD:-no}
   splice:
     environment:
       - |
